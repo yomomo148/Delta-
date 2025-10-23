@@ -1,0 +1,378 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Ardour Hub | Project Delta",
+    LoadingTitle = "Ardour Hub",
+    LoadingSubtitle = "Rayfield Edition",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "ArdourHub",  -- โฟลเดอร์สำหรับเซฟค่า
+        FileName = "PD_Config"
+    },
+    Discord = {
+        Enabled = true,
+        Invite = "ardour",         -- เปลี่ยนเป็น invite จริงของคุณได้
+        RememberJoins = true
+    },
+    KeySystem = false
+})
+
+-- =============== Tabs ===============
+local HomeTab      = Window:CreateTab("🏠 Home")
+local CombatTab    = Window:CreateTab("⚔️ Combat")
+local GunTab       = Window:CreateTab("🔧 Gun Mods")
+local TargetTab    = Window:CreateTab("🎯 Target")
+local FriendTab    = Window:CreateTab("👥 Friend")
+local VisualsTab   = Window:CreateTab("👁️ Visuals")
+local CrossTab     = Window:CreateTab("➕ Crosshair")
+local TracerTab    = Window:CreateTab("〰 Tracers")
+local CameraTab    = Window:CreateTab("📷 Camera")
+local ViewModelTab = Window:CreateTab("🖐️ View Model")
+local CharTab      = Window:CreateTab("🏃 Character")
+local WorldTab     = Window:CreateTab("🌎 World")
+local MiscTab      = Window:CreateTab("🧰 Misc")
+
+-- =============== HOME ===============
+HomeTab:CreateParagraph({Title="Info", Content='Script version: "Xray - 9"\nToggle UI: Insert'})
+HomeTab:CreateKeybind({
+    Name = "Toggle GUI",
+    CurrentKeybind = "Insert",
+    HoldToInteract = false,
+    Flag = "Key_ToggleGUI",
+    Callback = function()
+        local gui = game:GetService("CoreGui"):FindFirstChild("Rayfield")
+        if gui then gui.Enabled = not gui.Enabled end
+        if scgui and scbool then scgui.Visible = gui.Enabled end
+    end
+})
+HomeTab:CreateButton({
+    Name = "Sigma self-ban",
+    Callback = function()
+        game.ReplicatedStorage.Remotes.ProjectileInflict:FireServer(game.Players.LocalPlayer.Character.PrimaryPart, Vector3.new(-1,-1,-1), 7, tick())
+    end
+})
+HomeTab:CreateButton({
+    Name = "Sigma suicide",
+    Callback = function()
+        game.Players.LocalPlayer.Character.Health.Drowning:FireServer(115)
+    end
+})
+
+-- =============== COMBAT ===============
+CombatTab:CreateParagraph({Title="Silent Aim", Content="No Recoil/Spread จะเปิดอัตโนมัติเมื่อเปิด Silent Aim"})
+CombatTab:CreateToggle({
+    Name = "Silent Aim",
+    CurrentValue = aimbool,
+    Flag = "SA_Enable",
+    Callback = function(v)
+        aimbool = v
+        if v then
+            require(game.ReplicatedStorage.Modules.FPS.Bullet).CreateBullet = aimmodfunc
+        else
+            require(game.ReplicatedStorage.Modules.FPS.Bullet).CreateBullet = aimogfunc
+        end
+    end
+})
+CombatTab:CreateToggle({Name="Visibility check", CurrentValue=aimvischeck, Flag="SA_Vis", Callback=function(v) aimvischeck=v end})
+CombatTab:CreateToggle({Name="Ping check", CurrentValue=aimselftrack, Flag="SA_Ping", Callback=function(v) aimselftrack=v end})
+CombatTab:CreateToggle({Name="Ammo distance check", CurrentValue=aimdistcheck, Flag="SA_Dist", Callback=function(v) aimdistcheck=v end})
+CombatTab:CreateToggle({
+    Name="Trigger Bot (Keypad1)",
+    CurrentValue=aimtrigger,
+    Flag="SA_Trigger",
+    Callback=function(v) aimtrigger=v end
+}):CreateKeybind({CurrentKeybind="KeypadOne"})
+CombatTab:CreateToggle({Name="Target AI (Bots)", CurrentValue=aimbots, Flag="SA_Bots", Callback=function(v) aimbots=v end})
+CombatTab:CreateToggle({Name="Fake wait (Instant-Hit only)", CurrentValue=aimfakewait, Flag="SA_FakeWait", Callback=function(v) aimfakewait=v end})
+CombatTab:CreateToggle({Name="Dynamic FOV", CurrentValue=aimdynamicfov, Flag="SA_DynFOV", Callback=function(v) aimdynamicfov=v end})
+CombatTab:CreateSlider({Name="Aim FOV", Range={0,250}, Increment=1, CurrentValue=aimfov, Flag="SA_FOV", Callback=function(val) aimfov=val; aimfovcircle.Radius=val end})
+CombatTab:CreateSlider({Name="Aim Distance (Meters)", Range={50,950}, Increment=1, CurrentValue=aimdistance, Flag="SA_DistM", Callback=function(v) aimdistance=v end})
+CombatTab:CreateSlider({Name="Hit Chance (%)", Range={0,100}, Increment=1, CurrentValue=aimchance, Flag="SA_HitChance", Callback=function(v) aimchance=v end})
+CombatTab:CreateDropdown({
+    Name="Aim Part",
+    Options={"Head","HeadTop","Face","Torso","Scripted","Random"},
+    CurrentOption=aimpart,
+    Flag="SA_Part",
+    Callback=function(opt) aimpart=opt end
+})
+CombatTab:CreateDropdown({
+    Name="Aim Type",
+    Options={"Prediction","Instant Hit"},
+    CurrentOption=aimtype,
+    Flag="SA_Type",
+    Callback=function(opt) aimtype=opt end
+})
+CombatTab:CreateToggle({Name="Show FOV Circle", CurrentValue=aimfovcircle.Visible, Flag="SA_ShowFOV", Callback=function(v) aimfovcircle.Visible=v end})
+CombatTab:CreateColorPicker({Name="FOV Color", Color=aimfovcircle.Color, Flag="SA_FOVColor", Callback=function(c) aimfovcircle.Color=c end})
+
+-- =============== GUN MODS ===============
+GunTab:CreateToggle({
+    Name="Rapid Fire (reequip เพื่อรีเฟรชปืน)",
+    CurrentValue=rapidfire,
+    Flag="GM_Rapid",
+    Callback=function(v)
+        rapidfire = v
+        local inv = game.ReplicatedStorage.Players:FindFirstChild(localplayer.Name).Inventory
+        if not inv then return end
+        for _,itm in ipairs(inv:GetChildren()) do
+            local sett = require(itm.SettingsModule)
+            if v then
+                sett.FireRate = 0.002
+            else
+                sett.FireRate = 60 / itm.ItemProperties.Tool:GetAttribute("FireRate")
+            end
+        end
+    end
+})
+GunTab:CreateToggle({Name="Unlock firemodes (reequip เพื่อรีเฟรช)", CurrentValue=unlockmodes, Flag="GM_Modes", Callback=function(v) unlockmodes=v end})
+GunTab:CreateToggle({
+    Name="Instant Reload",
+    CurrentValue=false,
+    Flag="GM_InstRel",
+    Callback=function(v)
+        if v then
+            require(game.ReplicatedStorage.Modules.FPS).reload = instrelMODfunc
+        else
+            require(game.ReplicatedStorage.Modules.FPS).reload = instrelOGfunc
+        end
+    end
+})
+GunTab:CreateSlider({Name="Multitaps", Range={1,5}, Increment=1, CurrentValue=multitaps, Flag="GM_Multitaps", Callback=function(v) multitaps=v end})
+
+-- =============== TARGET INFO ===============
+TargetTab:CreateToggle({Name="Show Target Name", CurrentValue=aimtargetname.Visible, Flag="TG_Name", Callback=function(v) aimtargetname.Visible=v end})
+TargetTab:CreateToggle({Name="Show Shots Left", CurrentValue=aimtargetshots.Visible, Flag="TG_Shots", Callback=function(v) aimtargetshots.Visible=v end})
+
+-- =============== FRIEND MANAGER ===============
+FriendTab:CreateInput({Name="Add name", PlaceholderText="Exact player/bot name", RemoveTextAfterFocusLost=true, Callback=function(plrname)
+    if game.Players:FindFirstChild(plrname) or workspace.AiZones:FindFirstChild(plrname, true) then
+        if table.find(aimFRIENDLIST, plrname) then return end
+        table.insert(aimFRIENDLIST, plrname)
+        Notify("Ardour", "Added "..plrname.." to friendlist")
+    end
+end})
+FriendTab:CreateInput({Name="Remove name", PlaceholderText="Exact player/bot name", RemoveTextAfterFocusLost=true, Callback=function(plrname)
+    local idx = table.find(aimFRIENDLIST, plrname)
+    if idx then
+        table.remove(aimFRIENDLIST, idx)
+        Notify("Ardour", "Removed "..plrname.." from friendlist")
+    end
+end})
+FriendTab:CreateToggle({Name="Include Bots", CurrentValue=friendlistbots, Flag="FR_Bots", Callback=function(v) friendlistbots=v end})
+FriendTab:CreateDropdown({Name="Mode", Options={"Blacklist","Whitelist"}, CurrentOption=friendlistmode, Flag="FR_Mode", Callback=function(opt) friendlistmode=opt end})
+FriendTab:CreateButton({Name="Print friendlist (console)", Callback=function()
+    if #aimFRIENDLIST==0 then print("No one in friendlist") return end
+    print("Ardour friendlist:"); for i,v in aimFRIENDLIST do print("["..i.."] "..v) end; print("End")
+end})
+FriendTab:CreateButton({Name="Clear friendlist", Callback=function() table.clear(aimFRIENDLIST) end})
+
+-- =============== ESP ===============
+VisualsTab:CreateToggle({Name="ESP Master", CurrentValue=espbool, Flag="ESP_Master", Callback=function(v) espbool=v end})
+VisualsTab:CreateToggle({Name="Name", CurrentValue=espname, Flag="ESP_Name", Callback=function(v) espname=v end})
+VisualsTab:CreateToggle({Name="HP", CurrentValue=esphp, Flag="ESP_HP", Callback=function(v) esphp=v end})
+VisualsTab:CreateToggle({Name="Distance", CurrentValue=espdistance, Flag="ESP_Dist", Callback=function(v) espdistance=v end})
+VisualsTab:CreateToggle({Name="Chams", CurrentValue=esphigh, Flag="ESP_Chams", Callback=function(v) esphigh=v end})
+VisualsTab:CreateToggle({Name="Active Gun", CurrentValue=esphotbar, Flag="ESP_Hotbar", Callback=function(v) esphotbar=v end})
+VisualsTab:CreateToggle({Name="Dead", CurrentValue=espdead, Flag="ESP_Dead", Callback=function(v) espdead=v end})
+VisualsTab:CreateToggle({Name="Bots", CurrentValue=espbots, Flag="ESP_Bots", Callback=function(v) espbots=v end})
+VisualsTab:CreateToggle({Name="Loot", CurrentValue=esploot, Flag="ESP_Loot", Callback=function(v) esploot=v end})
+VisualsTab:CreateToggle({Name="Extract", CurrentValue=espexit, Flag="ESP_Extract", Callback=function(v) espexit=v end})
+VisualsTab:CreateDropdown({Name="Distance Type", Options={"Meters","Studs"}, CurrentOption=espdistmode, Flag="ESP_DType", Callback=function(opt) espdistmode=opt end})
+VisualsTab:CreateSlider({Name="Render Distance (Meters)", Range={50,1200}, Increment=1, CurrentValue=esprenderdist, Flag="ESP_RDist", Callback=function(v) esprenderdist=v end})
+VisualsTab:CreateSlider({Name="Text Size", Range={1,35}, Increment=1, CurrentValue=esptextsize, Flag="ESP_TSize", Callback=function(v) esptextsize=v end})
+VisualsTab:CreateToggle({Name="Text Outline", CurrentValue=esptextline, Flag="ESP_TOutline", Callback=function(v) esptextline=v end})
+VisualsTab:CreateSlider({Name="Chams Outline Transparency", Range={0,1}, Increment=0.01, CurrentValue=espchamsline, Flag="ESP_CLine", Callback=function(v) espchamsline=v end})
+VisualsTab:CreateSlider({Name="Chams Fill Transparency", Range={0,1}, Increment=0.01, CurrentValue=espchamsfill, Flag="ESP_CFill", Callback=function(v) espchamsfill=v end})
+VisualsTab:CreateColorPicker({Name="Text Color", Color=esptextcolor, Flag="ESP_TColor", Callback=function(c) esptextcolor=c end})
+VisualsTab:CreateColorPicker({Name="Chams Outline", Color=esplinecolor, Flag="ESP_OColor", Callback=function(c) esplinecolor=c end})
+VisualsTab:CreateColorPicker({Name="Chams Fill", Color=espfillcolor, Flag="ESP_FColor", Callback=function(c) espfillcolor=c end})
+-- =============== CROSSHAIR ===============
+CrossTab:CreateToggle({Name="Enable Crosshair", CurrentValue=crossbool, Flag="CR_Enable", Callback=function(v) crossbool=v; if crosshair then crosshair.Visible=v end end})
+CrossTab:CreateParagraph({Title="Image tip", Content="วางไฟล์รูปไว้ใน workspace ละกรอกชื่อไฟล์ เช่น ArdourCross.png"})
+CrossTab:CreateInput({Name="Image File", PlaceholderText="ArdourCross.png", RemoveTextAfterFocusLost=false, Callback=function(a)
+    if isfile(a) then
+        local asset = getcustomasset(a)
+        if asset then crossimg=asset; if crosshair then crosshair.Image=asset end else Notify("Ardour Error","File is not an image") end
+    else
+        Notify("Ardour Error", "Cant find the image")
+    end
+end})
+CrossTab:CreateSlider({Name="Size (x)", Range={0.5,3}, Increment=0.01, CurrentValue=crosssizek, Flag="CR_Size", Callback=function(v) crosssizek=v; if crosshair then crosshair.Size = UDim2.new(crosssizeog.X.Scale*v,0,crosssizeog.Y.Scale*v,0) end end})
+CrossTab:CreateSlider({Name="Rotation Speed", Range={-10,10}, Increment=0.1, CurrentValue=crossrot, Flag="CR_Rot", Callback=function(v) crossrot=v end})
+CrossTab:CreateColorPicker({Name="Color", Color=crosscolor, Flag="CR_Color", Callback=function(c) crosscolor=c; if crosshair then crosshair.ImageColor3=c end end})
+-- =============== TRACERS ===============
+TracerTab:CreateToggle({Name="Enabled", CurrentValue=tracbool, Flag="TR_Enable", Callback=function(v) tracbool=v end})
+TracerTab:CreateSlider({Name="Remove time (s)", Range={0,10}, Increment=0.05, CurrentValue=tracwait, Flag="TR_Time", Callback=function(v) tracwait=v end})
+TracerTab:CreateColorPicker({Name="Color", Color=traccolor, Flag="TR_Color", Callback=function(c) traccolor=c end})
+TracerTab:CreateDropdown({
+    Name="Texture",
+    Options={"None","Lighting","Glow"},
+    CurrentOption=tractexture and ((tractexture:find("1313267") and "Lighting") or (tractexture:find("782607") and "Glow")) or "None",
+    Flag="TR_Tex",
+    Callback=function(opt)
+        local map = {None=nil, Glow="http://www.roblox.com/asset/?id=78260707920108", Lighting="http://www.roblox.com/asset/?id=131326755401058"}
+        tractexture = map[opt]
+    end
+})
+
+-- =============== CAMERA ===============
+CameraTab:CreateToggle({
+    Name="Third Person",
+    CurrentValue=camthirdp,
+    Flag="CM_TP",
+    Callback=function(v)
+        camthirdp=v
+        if localplayer.Character then
+            if v then
+                localplayer.Character.Humanoid.CameraOffset = Vector3.new(camthirdpX, camthirdpY, camthirdpZ)
+                localplayer.CameraMaxZoomDistance = 5
+                localplayer.CameraMinZoomDistance = 5
+            else
+                localplayer.Character.Humanoid.CameraOffset = Vector3.new(0,0,0)
+                localplayer.CameraMaxZoomDistance = 0.5
+               localplayer.CameraMinZoomDistance = 0.5
+            end
+        end
+    end
+}):CreateKeybind({CurrentKeybind="KeypadSix"})
+CameraTab:CreateSlider({Name="Offset X", Range={-10,10}, Increment=0.1, CurrentValue=camthirdpX, Flag="CM_TPX", Callback=function(v) camthirdpX=v; if camthirdp and localplayer.Character then localplayer.Character.Humanoid.CameraOffset=Vector3.new(camthirdpX,camthirdpY,camthirdpZ) end end})
+CameraTab:CreateSlider({Name="Offset Y", Range={-10,10}, Increment=0.1, CurrentValue=camthirdpY, Flag="CM_TPY", Callback=function(v) camthirdpY=v; if camthirdp and localplayer.Character then localplayer.Character.Humanoid.CameraOffset=Vector3.new(camthirdpX,camthirdpY,camthirdpZ) end end})
+CameraTab:CreateSlider({Name="Offset Z", Range={-10,10}, Increment=0.1, CurrentValue=camthirdpZ, Flag="CM_TPZ", Callback=function(v) camthirdpZ=v; if camthirdp and localplayer.Character then localplayer.Character.Humanoid.CameraOffset=Vector3.new(camthirdpX,camthirdpY,camthirdpZ) end end})
+CameraTab:CreateToggle({Name="Anti mask", CurrentValue=false, Flag="CM_AntiMask", Callback=function(v)
+    local pg = game.Players.LocalPlayer.PlayerGui.MainGui.MainFrame.ScreenEffects
+    pg.HelmetMask.TitanShield.Size = UDim2.new(v and 0 or 1,0,1,0)
+    pg.Mask.GP5.Size = UDim2.new(v and 0 or 1,0,1,0)
+    for _,x in ipairs(pg.Visor:GetChildren()) do x.Size = UDim2.new(v and 0 or 1,0,1,0) end
+end})
+CameraTab:CreateToggle({Name="Anti flash", CurrentValue=false, Flag="CM_AntiFlash", Callback=function(v)
+    local pg = game.Players.LocalPlayer.PlayerGui.MainGui.MainFrame.ScreenEffects
+    pg.Flashbang.Size = UDim2.new(v and 0 or 1,0,1,0)
+end})
+CameraTab:CreateToggle({Name="Modify Zoom (hook)", CurrentValue=false, Flag="CM_ModZoom", Callback=function(v)
+    if v then
+require(game.ReplicatedStorage.Modules.CameraSystem).SetZoomTarget = camzoomfunction
+    else
+        require(game.ReplicatedStorage.Modules.CameraSystem).SetZoomTarget = camzoomfunctionOG
+    end
+end})
+CameraTab:CreateSlider({Name="Base FOV", Range={10,150}, Increment=1, CurrentValue=basefov, Flag="CM_BaseFOV", Callback=function(v) basefov=v end})
+CameraTab:CreateSlider({Name="Zoom FOV", Range={0,50}, Increment=1, CurrentValue=zoomfov, Flag="CM_ZoomFOV", Callback=function(v) zoomfov=v end})
+
+-- =============== VIEW MODEL ===============
+ViewModelTab:CreateToggle({
+    Name="SkinChanger menu (Keypad8)",
+    CurrentValue=scbool,
+    Flag="VM_SkinChanger",
+    Callback=function(v)
+        scbool=v
+        if scgui then scgui.Visible=v end
+    end
+}):CreateKeybind({CurrentKeybind="KeypadEight"})
+ViewModelTab:CreateToggle({Name="Texture changer", CurrentValue=viewmodbool, Flag="VM_Tex", Callback=function(v) viewmodbool=v end})
+ViewModelTab:CreateDropdown({Name="Hand Material", Options={"Neon","Forcefield","Plastic"}, CurrentOption=(viewmodhandmat==Enum.Material.Neon and "Neon") or (viewmodhandmat==Enum.Material.ForceField and "Forcefield") or "Plastic", Flag="VM_HandMat", Callback=function(a) local m={Neon=Enum.Material.Neon,Forcefield=Enum.Material.ForceField,Plastic=Enum.Material.SmoothPlastic}; viewmodhandmat=m[a] or Enum.Material.SmoothPlastic end})
+ViewModelTab:CreateDropdown({Name="Gun Material", Options={"Neon","Forcefield","Plastic"}, CurrentOption=(viewmodgunmat==Enum.Material.Neon and "Neon") or (viewmodgunmat==Enum.Material.ForceField and "Forcefield") or "Plastic", Flag="VM_GunMat", Callback=function(a) local m={Neon=Enum.Material.Neon,Forcefield=Enum.Material.ForceField,Plastic=Enum.Material.SmoothPlastic}; viewmodgunmat=m[a] or Enum.Material.SmoothPlastic end})
+ViewModelTab:CreateColorPicker({Name="Hand Color", Color=viewmodhandcolor, Flag="VM_HandColor", Callback=function(c) viewmodhandcolor=c end})
+ViewModelTab:CreateColorPicker({Name="Gun Color", Color=viewmodguncolor, Flag="VM_GunColor", Callback=function(c) viewmodguncolor=c end})
+ViewModelTab:CreateToggle({Name="Offset changer", CurrentValue=viewmodoffset, Flag="VM_Offset", Callback=function(v) viewmodoffset=v end})
+ViewModelTab:CreateSlider({Name="Offset X", Range={-5,5}, Increment=0.1, CurrentValue=viewmodX, Flag="VM_OX", Callback=function(v) viewmodX=v end})
+ViewModelTab:CreateSlider({Name="Offset Y", Range={-5,5}, Increment=0.1, CurrentValue=viewmodY, Flag="VM_OY", Callback=function(v) viewmodY=v end})
+ViewModelTab:CreateSlider({Name="Offset Z", Range={-5,5}, Increment=0.1, CurrentValue=viewmodZ, Flag="VM_OZ", Callback=function(v) viewmodZ=v end})
+-- =============== CHARACTER ===============
+CharTab:CreateToggle({
+    Name="Jesus (walk on water)",
+    CurrentValue=worldjesus or false,
+    Flag="CH_Jesus",
+    Callback=function(v)
+        worldjesus=v
+        if v then
+            task.spawn(function()
+                while worldjesus do
+                    task.wait(0.01)
+                    local hrp = localplayer.Character and localplayer.Character:FindFirstChild("HumanoidRootPart")
+                    if not hrp then continue end
+                    local hit = workspace:Raycast(hrp.Position, Vector3.new(0,-5,0) + hrp.CFrame.LookVector*5, RaycastParams.new())
+                    if hit and hit.Material==Enum.Material.Water then
+                        local p=Instance.new("Part", waterplatforms); p.Position=hit.Position; p.Anchored=true; p.CanCollide=true; p.Size=Vector3.new(10,0.2,10); p.Transparency=1
+                    end
+                end
+                for _,v in ipairs(waterplatforms:GetChildren()) do v:Destroy() end
+            end)
+        end
+    end
+})
+CharTab:CreateToggle({Name="Auto Respawn", CurrentValue=instantrespawn, Flag="CH_AutoResp", Callback=function(v) instantrespawn=v end})
+CharTab:CreateToggle({Name="TP Speed", CurrentValue=speedbool, Flag="CH_TPSpeed", Callback=function(v) speedbool=v; startspeedhack() end})
+CharTab:CreateSlider({Name="TP Speed Boost", Range={0,1.5}, Increment=0.01, CurrentValue=speedboost, Flag="CH_TPBoost", Callback=function(v) speedboost=v end})
+CharTab:CreateToggle({Name="No Jump Cooldown", CurrentValue=nojumpcd, Flag="CH_NoJCD", Callback=function(v) nojumpcd=v; startnojumpcd() end})
+CharTab:CreateToggle({Name="NoFall", CurrentValue=nofall, Flag="CH_NoFall", Callback=function(v) nofall=v end})
+CharTab:CreateToggle({Name="Instant Lean (hook)", CurrentValue=false, Flag="CH_Lean", Callback=function(v)
+    if v then
+require(game.ReplicatedStorage.Modules.FPS).changeLean = instantleanMODfunc
+    else
+        require(game.ReplicatedStorage.Modules.FPS).changeLean = instantleanOGfunc
+    end
+end})
+CharTab:CreateToggle({Name="Stop water effect update", CurrentValue=false, Flag="CH_WaterFX", Callback=function(v)
+    local s localplayer.PlayerGui.MainGui.Scripts.HealthLocal
+    s.Disabled=v; s.Enabled=not v
+end})
+CharTab:CreateToggle({
+    Name="Humanoid changer",
+    CurrentValue=changerbool,
+    Flag="CH_Humanoid",
+    Callback=function(v) changerbool=v end
+})
+CharTab:CreateSlider({Name="Humanoid Speed", Range={0,21}, Increment=1, CurrentValue=changerspeed, Flag="CH_Speed", Callback=function(v) changerspeed=v end})
+CharTab:CreateSlider({Name="Jump Height", Range={0,8}, Increment=0.5, CurrentValue=changerjump, Flag="CH_Jump", Callback=function(v) changerjump=v end})
+CharTab:CreateSlider({Name="Character Height", Range={0,6}, Increment=0.1, CurrentValue=changerheight, Flag="CH_Height", Callback=function(v) changerheight=v end})
+CharTab:CreateSlider({Name="Gravity", Range={0,150}, Increment=1, CurrentValue=changergrav, Flag="CH_Grav", Callback=function(v) changergrav=v end})
+CharTab:CreateToggle({
+    Name="Semi-Fly (Keypad5)",
+    CurrentValue=charsemifly,
+    Flag="CH_SemiFly",
+    Callback=function(v)
+        if not localplayer.Character or not localplayer.Character:FindFirstChild("HumanoidRootPart") then charsemifly=false return end
+        if ACBYPASS_SYNC==false then
+            Notify("Ardour","Action in queue, wait for anticheat bypass update")
+            while ACBYPASS_SYNC==false do task.wait(0.5) end
+        end
+        if v==false then
+            if semifly_bodyvel then semifly_bodyvel:Destroy() end
+            for _,bv in ipairs(localplayer.Character.HumanoidRootPart:GetChildren()) do if bv:IsA("BodyVelocity") then bv:Destroy() end end
+            localplayer.Character.Humanoid.PlatformStand=false
+        else
+semifly_bodyvel=Instance.new("BodyVelocity", localplayer.Character.HumanoidRootPart)
+            semifly_bodyvel.Velocity=Vector3.new(0,0,0)
+            localplayer.Character.Humanoid.PlatformStand=true
+        end
+        charsemifly=v
+    end
+}):CreateKeybind({CurrentKeybind="KeypadFive"})
+CharTab:CreateSlider({Name="Semi-Fly Distance", Range={0.1,6}, Increment=0.1, CurrentValue=charsemiflydist, Flag="CH_SFlyDist", Callback=function(v) charsemiflydist=v end})
+CharTab:CreateSlider({Name="Semi-Fly Speed", Range={5,50}, Increment=1, CurrentValue=charsemiflyspeed, Flag="CH_SFlySpeed", Callback=function(v) charsemiflyspeed=v end})
+
+-- =============== WORLD ===============
+WorldTab:CreateToggle({Name="Disable Grass", CurrentValue=false, Flag="WD_Grass", Callback=function(v) sethiddenproperty(workspace.Terrain, "Decoration", not v) end})
+WorldTab:CreateToggle({Name="Disable Leaves", CurrentValue=worldleaves, Flag="WD_Leaves", Callback=function(v) worldleaves=v end})
+WorldTab:CreateToggle({Name="No clouds", CurrentValue=false, Flag="WD_Clouds", Callback=function(v) if workspace.Terrain:FindFirstChild("Clouds") then workspace.Terrain.Clouds.Enabled = not v end end})
+WorldTab:CreateSlider({Name="Exposure", Range={-4,4}, Increment=0.1, CurrentValue=worldexpo, Flag="WD_Expo", Callback=function(v) worldexpo=v; game.Lighting.ExposureCompensation=v end})
+WorldTab:CreateSlider({Name="Clock time", Range={0,24}, Increment=0.25, CurrentValue=worldclock, Flag="WD_Time", Callback=function(v) worldclock=v; game.Lighting.ClockTime=v end})
+WorldTab:CreateColorPicker({Name="Ambient", Color=worldambient, Flag="WD_Amb", Callback=function(c) worldambient=c; game.Lighting.Ambient=c end})
+WorldTab:CreateColorPicker({Name="Outdoor Ambient", Color=worldoutdoor, Flag="WD_OutAmb", Callback=function(c) worldoutdoor=c; game.Lighting.OutdoorAmbient=c end})
+-- =============== MISC ===============
+MiscTab:CreateToggle({Name="Inventory Checker", CurrentValue=invcheck, Flag="MS_Inv", Callback=function(v) invcheck=v end})
+MiscTab:CreateToggle({
+    Name="Mod notify",
+    CurrentValue=detectmods,
+    Flag="MS_Mod",
+    Callback=function(v) detectmods=v; if not v then table.clear(detectedmods) end end
+})
+MiscTab:CreateToggle({
+    Name="ESP Map (Keypad7)",
+    CurrentValue=espmapactive,
+    Flag="MS_Map",
+    Callback=function(v) espmapactive=v; handleESPMAP(v) end
+}):CreateKeybind({CurrentKeybind="KeypadSeven"})
+
+-- เสร็จสิ้นการย้าย UI ไป Rayfield
+Notify("Ardour","Rayfield UI loaded")
